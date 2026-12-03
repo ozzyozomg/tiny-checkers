@@ -13,7 +13,7 @@ JP=[[NB[j][d]if j>=0 else-1 for d,j in enumerate(NB[i])]for i in range(32)]
 PST=[];KST=[]
 for i in range(32):
  r=i//4;f=(i%4)*2+r%2
- PST.append(100+(0,5,11,19,29,41,55,0)[r]+4*(1<f<6)+(7,2,0,0,0,0,0,0)[r])
+ PST.append(100+(0,6,13,22,34,50,75,0)[r]+5*(1<f<6)+(7,2,0,0,0,0,0,0)[r])
  KST.append(260+4*(3-abs(2*r-7)//2)+2*(3-abs(2*f-7)//2))
 def G(B,BK,W,WK,sd):
  occ=B|BK|W|WK
@@ -53,7 +53,7 @@ def V(B,BK,W,WK,sd):
   m=bb
   while m:i=(m&-m).bit_length()-1;m&=m-1;s+=sg*tt[i if sg>0 else 31-i]
  bc,wc,bk,wk=map(int.bit_count,(B,W,BK,WK));n=bc+wc+bk+wk
- if n<18:s+=(100*(bc-wc)+260*(bk-wk))*(18-n)//20
+ if n<18:s+=(100*(bc-wc)+260*(bk-wk))*(18-n)//12
  return -s if sd else s
 TT={};KL={};HS={};PATH=set();NODES=0;MATE=10**5
 class Ab(Exception):pass
@@ -61,16 +61,16 @@ def O(mv,BK,WK,ttm,ply,sd):
  mv.sort(key=lambda m:-(HS.get((sd,m[0],m[1]),0)+4100*m[2].bit_count()+200*((BK|WK)&m[2]).bit_count()+2000*m[3]+(m==ttm)*(1<<28)+(KL.get(ply)==m)*1500))
 def S(B,BK,W,WK,sd,dep,a,b,nc,ply):
  global NODES;NODES+=1
- if NODES>20e3:raise Ab
- if nc>=40:return 0
+ if NODES>15e3:raise Ab
+ if nc>=40:return-15
  key=(B,BK,W,WK,sd)
- if key in PATH:return-6
+ if key in PATH:return-15
  mv,cp=G(B,BK,W,WK,sd)
  if not mv:return-MATE+ply
  if dep<=0 and not cp:return V(B,BK,W,WK,sd)
  ttm=None
  if dep>0:
-  ent=TT.get(key);ttm=ent[3]if ent else None
+  ent=TT.get(key);ttm=ent and ent[3]
   if ent and ent[0]>=dep and(ent[1]==0 or ent[1]==1 and ent[2]>=b or ent[1]==2 and ent[2]<=a):return ent[2]
  O(mv,BK,WK,ttm,ply,sd)
  PATH.add(key);best=-MATE;bm=mv[0];a0=a
