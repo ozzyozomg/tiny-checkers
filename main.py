@@ -7,14 +7,14 @@ NB=[]
 for i in range(32):
  r=i//4;f=(i%4)*2+r%2;nb=[]
  for dr,df in((1,-1),(1,1),(-1,-1),(-1,1)):
-  nb.append((r+dr)*4+(f+df)//2 if 0<=r+dr<8 and 0<=f+df<8 else-1)
+  a,b=r+dr,f+df;nb.append(a*4+b//2 if 0<=a<8 and 0<=b<8 else-1)
  NB.append(nb)
 JP=[[NB[j][d]if j>=0 else-1 for d,j in enumerate(NB[i])]for i in range(32)]
 PST=[];KST=[]
 for i in range(32):
  r=i//4;f=(i%4)*2+r%2
- PST.append(100+(0,6,13,22,34,50,75,0)[r]+5*(1<f<6)+(7,2,0,0,0,0,0,0)[r])
- KST.append(260+4*(3-abs(2*r-7)//2)+2*(3-abs(2*f-7)//2))
+ PST.append(100+(0,6,13,22,34,50,75,0)[r]+5*(1<f<6)+7*(r==0)+2*(r==1))
+ KST.append(281-2*abs(2*r-7)-abs(2*f-7))
 def G(B,BK,W,WK,sd):
  occ=B|BK|W|WK
  men,kings,foe,fd,pr=(W,WK,B|BK,(2,3),0)if sd else(B,BK,W|WK,(0,1),7)
@@ -55,16 +55,17 @@ def V(B,BK,W,WK,sd):
  bc,wc,bk,wk=map(int.bit_count,(B,W,BK,WK));n=bc+wc+bk+wk
  if n<18:s+=(100*(bc-wc)+260*(bk-wk))*(18-n)//12
  return -s if sd else s
-TT={};KL={};HS={};PATH=set();NODES=0;MATE=10**5
+TT={};KL={};HS={};NODES=0;MATE=10**5
 class Ab(Exception):pass
 def O(mv,BK,WK,ttm,ply,sd):
- mv.sort(key=lambda m:-(HS.get((sd,m[0],m[1]),0)+4100*m[2].bit_count()+200*((BK|WK)&m[2]).bit_count()+2000*m[3]+(m==ttm)*(1<<28)+(KL.get(ply)==m)*1500))
+ mv.sort(key=lambda m:-(HS.get((sd,m[0],m[1]),0)+4e3*m[2].bit_count()+200*((BK|WK)&m[2]).bit_count()+2e3*m[3]+(m==ttm)*2**28+(KL.get(ply)==m)*15e2))
 def S(B,BK,W,WK,sd,dep,a,b,nc,ply):
  global NODES;NODES+=1
- if NODES>15e3:raise Ab
- if nc>=40:return-15
+ if NODES>18e3:raise Ab
+ if nc>=40:
+  md=(B.bit_count()-W.bit_count()+3*(BK.bit_count()-WK.bit_count()))*(1-2*sd)
+  return-10-20*(md>0)+40*(md<0)
  key=(B,BK,W,WK,sd)
- if key in PATH:return-15
  mv,cp=G(B,BK,W,WK,sd)
  if not mv:return-MATE+ply
  if dep<=0 and not cp:return V(B,BK,W,WK,sd)
@@ -73,7 +74,7 @@ def S(B,BK,W,WK,sd,dep,a,b,nc,ply):
   ent=TT.get(key);ttm=ent and ent[3]
   if ent and ent[0]>=dep and(ent[1]==0 or ent[1]==1 and ent[2]>=b or ent[1]==2 and ent[2]<=a):return ent[2]
  O(mv,BK,WK,ttm,ply,sd)
- PATH.add(key);best=-MATE;bm=mv[0];a0=a
+ best=-MATE;bm=mv[0];a0=a
  for k,m in enumerate(mv):
   nc2=0 if m[2] else nc+1
   if k==0:v=-S(*A(B,BK,W,WK,sd,m),sd^1,dep-1,-b,-a,nc2,ply+1)
@@ -84,14 +85,13 @@ def S(B,BK,W,WK,sd,dep,a,b,nc,ply):
   if v>best:best=v;bm=m
   if v>a:a=v
   if a>=b:KL[ply]=m;HS[(sd,m[0],m[1])]=HS.get((sd,m[0],m[1]),0)+dep*dep;break
- PATH.discard(key)
  if dep>0:TT[key]=(dep,1 if best>=b else 2 if best<=a0 else 0,best,bm)
  return best
 def P(B,BK,W,WK,sd,nc):
  global NODES
  mv=G(B,BK,W,WK,sd)[0]
  if len(mv)==1:return mv[0]
- for d in(TT,KL,HS,PATH):d.clear()
+ for d in(TT,KL,HS):d.clear()
  NODES=0;best=mv[0];O(mv,BK,WK,None,0,sd)
  for dep in range(1,25):
   cur=mv[0];bs=-MATE;a=-MATE
