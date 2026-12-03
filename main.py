@@ -9,11 +9,11 @@ for i in range(32):
  for dr,df in((1,-1),(1,1),(-1,-1),(-1,1)):
   nb.append((r+dr)*4+(f+df)//2 if 0<=r+dr<8 and 0<=f+df<8 else-1)
  NB.append(nb)
-JP=[[NB[NB[i][d]][d]if NB[i][d]>=0 else-1 for d in range(4)]for i in range(32)]
+JP=[[NB[j][d]if j>=0 else-1 for d,j in enumerate(NB[i])]for i in range(32)]
 PST=[];KST=[]
 for i in range(32):
  r=i//4;f=(i%4)*2+r%2
- PST.append(100+(0,5,11,19,29,41,55,0)[r]+(4 if 2<=f<=5 else 0)+(7,2,0,0,0,0,0,0)[r])
+ PST.append(100+(0,5,11,19,29,41,55,0)[r]+(f in(2,3,4,5))*4+(7,2,0,0,0,0,0,0)[r])
  KST.append(300+4*(3-abs(2*r-7)//2)+2*(3-abs(2*f-7)//2))
 def G(B,BK,W,WK,sd):
  occ=B|BK|W|WK
@@ -49,21 +49,19 @@ def A(B,BK,W,WK,sd,m):
  return B,BK,W,WK
 def V(B,BK,W,WK,sd):
  s=0
- for i in range(32):
-  if B>>i&1:s+=PST[i]
-  if BK>>i&1:s+=KST[i]
-  if W>>i&1:s-=PST[31-i]
-  if WK>>i&1:s-=KST[31-i]
+ for bb,tt,sg in((B,PST,1),(BK,KST,1),(W,PST,-1),(WK,KST,-1)):
+  m=bb
+  while m:i=(m&-m).bit_length()-1;m&=m-1;s+=sg*tt[i if sg>0 else 31-i]
  bc,wc,bk,wk=B.bit_count(),W.bit_count(),BK.bit_count(),WK.bit_count();n=bc+wc+bk+wk
  if n<18:s+=(100*(bc-wc)+300*(bk-wk))*(18-n)//20
  return -s if sd else s
 TT={};KL={};HS={};PATH=set();NODES=0;MATE=10**5
 class Ab(Exception):pass
 def O(mv,BK,WK,ttm,ply,sd):
- mv.sort(key=lambda m:-(HS.get((sd,m[0],m[1]),0)+4100*m[2].bit_count()+200*((BK|WK)&m[2]).bit_count()+2000*m[3]+((1<<28)if m==ttm else 0)+(1500 if KL.get(ply)==m else 0)))
+ mv.sort(key=lambda m:-(HS.get((sd,m[0],m[1]),0)+4100*m[2].bit_count()+200*((BK|WK)&m[2]).bit_count()+2000*m[3]+((1<<28)if m==ttm else 0)+(KL.get(ply)==m)*1500))
 def S(B,BK,W,WK,sd,dep,a,b,nc,ply):
  global NODES;NODES+=1
- if NODES>42e3:raise Ab
+ if NODES>13e3:raise Ab
  if nc>=40:return 0
  key=(B,BK,W,WK,sd)
  if key in PATH:return 0
@@ -94,8 +92,8 @@ def P(B,BK,W,WK,sd,nc):
  global NODES
  mv=G(B,BK,W,WK,sd)[0]
  if len(mv)==1:return mv[0]
- for d in(TT,KL,HS):d.clear()
- PATH.clear();NODES=0;best=mv[0];O(mv,BK,WK,None,0,sd)
+ for d in(TT,KL,HS,PATH):d.clear()
+ NODES=0;best=mv[0];O(mv,BK,WK,None,0,sd)
  for dep in range(1,25):
   cur=mv[0];bs=-MATE;a=-MATE
   try:
