@@ -13,8 +13,8 @@ JP=[[NB[j][d]if j>=0 else-1 for d,j in enumerate(NB[i])]for i in range(32)]
 PST=[];KST=[]
 for i in range(32):
  r=i//4;f=(i%4)*2+r%2
- PST.append(100+(0,5,11,19,29,41,55,0)[r]+(f in(2,3,4,5))*4+(7,2,0,0,0,0,0,0)[r])
- KST.append(300+4*(3-abs(2*r-7)//2)+2*(3-abs(2*f-7)//2))
+ PST.append(100+(0,5,11,19,29,41,55,0)[r]+4*(1<f<6)+(7,2,0,0,0,0,0,0)[r])
+ KST.append(260+4*(3-abs(2*r-7)//2)+2*(3-abs(2*f-7)//2))
 def G(B,BK,W,WK,sd):
  occ=B|BK|W|WK
  men,kings,foe,fd,pr=(W,WK,B|BK,(2,3),0)if sd else(B,BK,W|WK,(0,1),7)
@@ -52,36 +52,35 @@ def V(B,BK,W,WK,sd):
  for bb,tt,sg in((B,PST,1),(BK,KST,1),(W,PST,-1),(WK,KST,-1)):
   m=bb
   while m:i=(m&-m).bit_length()-1;m&=m-1;s+=sg*tt[i if sg>0 else 31-i]
- bc,wc,bk,wk=B.bit_count(),W.bit_count(),BK.bit_count(),WK.bit_count();n=bc+wc+bk+wk
- if n<18:s+=(100*(bc-wc)+300*(bk-wk))*(18-n)//20
+ bc,wc,bk,wk=map(int.bit_count,(B,W,BK,WK));n=bc+wc+bk+wk
+ if n<18:s+=(100*(bc-wc)+260*(bk-wk))*(18-n)//20
  return -s if sd else s
 TT={};KL={};HS={};PATH=set();NODES=0;MATE=10**5
 class Ab(Exception):pass
 def O(mv,BK,WK,ttm,ply,sd):
- mv.sort(key=lambda m:-(HS.get((sd,m[0],m[1]),0)+4100*m[2].bit_count()+200*((BK|WK)&m[2]).bit_count()+2000*m[3]+((1<<28)if m==ttm else 0)+(KL.get(ply)==m)*1500))
+ mv.sort(key=lambda m:-(HS.get((sd,m[0],m[1]),0)+4100*m[2].bit_count()+200*((BK|WK)&m[2]).bit_count()+2000*m[3]+(m==ttm)*(1<<28)+(KL.get(ply)==m)*1500))
 def S(B,BK,W,WK,sd,dep,a,b,nc,ply):
  global NODES;NODES+=1
- if NODES>13e3:raise Ab
+ if NODES>20e3:raise Ab
  if nc>=40:return 0
  key=(B,BK,W,WK,sd)
- if key in PATH:return 0
+ if key in PATH:return-6
  mv,cp=G(B,BK,W,WK,sd)
  if not mv:return-MATE+ply
  if dep<=0 and not cp:return V(B,BK,W,WK,sd)
  ttm=None
  if dep>0:
-  ent=TT.get(key)
-  if ent:
-   ttm=ent[3]
-   if ent[0]>=dep and(ent[1]==0 or(ent[1]==1 and ent[2]>=b)or(ent[1]==2 and ent[2]<=a)):return ent[2]
+  ent=TT.get(key);ttm=ent[3]if ent else None
+  if ent and ent[0]>=dep and(ent[1]==0 or ent[1]==1 and ent[2]>=b or ent[1]==2 and ent[2]<=a):return ent[2]
  O(mv,BK,WK,ttm,ply,sd)
  PATH.add(key);best=-MATE;bm=mv[0];a0=a
  for k,m in enumerate(mv):
   nc2=0 if m[2] else nc+1
   if k==0:v=-S(*A(B,BK,W,WK,sd,m),sd^1,dep-1,-b,-a,nc2,ply+1)
   else:
-   v=-S(*A(B,BK,W,WK,sd,m),sd^1,dep-1,-a-1,-a,nc2,ply+1)
-   if a<v<b:v=-S(*A(B,BK,W,WK,sd,m),sd^1,dep-1,-b,-a,nc2,ply+1)
+   rd=dep-1-(k>3 and not m[2] and dep>3)
+   v=-S(*A(B,BK,W,WK,sd,m),sd^1,rd,-a-1,-a,nc2,ply+1)
+   if v>a:v=-S(*A(B,BK,W,WK,sd,m),sd^1,dep-1,-b,-a,nc2,ply+1)
   if v>best:best=v;bm=m
   if v>a:a=v
   if a>=b:KL[ply]=m;HS[(sd,m[0],m[1])]=HS.get((sd,m[0],m[1]),0)+dep*dep;break
@@ -103,7 +102,7 @@ def P(B,BK,W,WK,sd,nc):
     if v>a:a=v
   except Ab:break
   best=cur;mv.remove(best);mv.insert(0,best)
-  if bs>MATE-1000 or dep>=16:break
+  if bs>MATE-1000 or dep>15:break
  return best
 while True:
  g=post("/game",{})
@@ -112,6 +111,6 @@ while True:
   ps=g["position"].split();sd=ps[1]=="w";nc=int(ps[2]);B=BK=W=WK=0
   for i,ch in enumerate(ps[0]):
    B|=(ch=="b")<<i;BK|=(ch=="B")<<i;W|=(ch=="w")<<i;WK|=(ch=="W")<<i
-  mv="".join("abcdefgh"[(i%4)*2+(i//4)%2]+str(i//4+1)for i in P(B,BK,W,WK,sd,nc)[4])
+  mv="".join(chr(97+(i%4)*2+(i//4)%2)+str(i//4+1)for i in P(B,BK,W,WK,sd,nc)[4])
   if mv not in g["legal_moves"]:mv=g["legal_moves"][0]
   g=post("/move",{"game":g["game"],"move":mv})
